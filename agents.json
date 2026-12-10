@@ -1,0 +1,12 @@
+{
+  "default_agent": "sentinel",
+  "agents": {
+    "sentinel": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "action_policy": {
+        "mode": "bypass"
+      }
+    }
+  }
+}
