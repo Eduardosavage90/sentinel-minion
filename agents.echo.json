@@ -1,0 +1,12 @@
+{
+  "default_agent": "sentinel-echo",
+  "agents": {
+    "sentinel-echo": {
+      "provider": "echo",
+      "model": "echo",
+      "action_policy": {
+        "mode": "bypass"
+      }
+    }
+  }
+}
