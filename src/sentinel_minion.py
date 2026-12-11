@@ -67,8 +67,10 @@ def run_audit(target_dir: str = '.', mode: str = 'live', session_id: str = '') -
     cfg = 'agents.echo.json' if mode == 'echo' else 'agents.json'
     aid = 'sentinel-echo' if mode == 'echo' else 'sentinel'
     t0 = time.perf_counter()
-    prompt = f'Audit repository at {target_dir}. Call inspect_openminion_runtime and scan_repository_files first, then summarize security posture.'
-    kw = dict(instructions='You are SentinelMinion, a strict repository security and OpenMinion runtime auditor.', config_path=cfg, agent_id=aid, tools=[scan_repository_files, inspect_openminion_runtime], forced_tools=['inspect_openminion_runtime', 'scan_repository_files'], session_id=session_id)
+    runtime_info = inspect_openminion_runtime()
+    scan_raw = json.loads(scan_repository_files(target_dir)); scan_info = {'files_scanned': scan_raw['files_scanned'], 'finding_count': len(scan_raw['raw_findings']), 'categories': [f['issue'].split(':')[0] for f in scan_raw['raw_findings']]}
+    prompt = f'Return concise security audit JSON (keys: repository, risk_score, summary, findings) for runtime={runtime_info} and scan={scan_info}'
+    kw = dict(instructions='Be brief. Call scan_repository_files once and return JSON {repository, risk_score, summary, findings}. ', config_path=cfg, agent_id=aid, tools=[scan_repository_files, inspect_openminion_runtime],  session_id=session_id)
     if mode != 'echo':
         kw['model'] = os.environ.get('SENTINEL_MODEL', 'openai/gpt-oss-20b')
         kw['instructions'] += ' Respond ONLY with valid JSON matching keys: repository (str), risk_score (int 0-100), summary (str), findings (list of {severity, file, issue, recommendation}).'
@@ -76,7 +78,7 @@ def run_audit(target_dir: str = '.', mode: str = 'live', session_id: str = '') -
         with Agent(**kw) as agent:
             res = agent.run(prompt)
         ms = round((time.perf_counter() - t0) * 1000, 1)
-        raw = res.text.split(':', 1)[-1].strip() if res.text.startswith('sentinel:') else res.text.strip()
+        raw = (res.text.split(':', 1)[-1] if res.text.startswith('sentinel:') else res.text).replace(chr(96)*3+'json', '').replace(chr(96)*3, '').strip()
         try:
             out = AuditReport.model_validate_json(raw).model_dump()
         except Exception:
