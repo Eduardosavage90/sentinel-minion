@@ -2,8 +2,8 @@
   "default_agent": "sentinel",
   "agents": {
     "sentinel": {
-      "provider": "groq",
-      "model": "openai/gpt-oss-20b",
+      "provider": "openrouter",
+      "model": "meta/muse-ember-1.1:free",
       "action_policy": {
         "mode": "bypass"
       }
